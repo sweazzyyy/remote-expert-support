@@ -10,10 +10,21 @@ public class Protocol {
     private final LocalDateTime closedAt;
 
     Protocol(int id, WebRtcSession session, String expertNotes) {
+        this(id, session, expertNotes, LocalDateTime.now());
+    }
+
+    private Protocol(int id, WebRtcSession session, String expertNotes, LocalDateTime closedAt) {
         this.id = id;
         this.session = session;
         this.expertNotes = expertNotes;
-        this.closedAt = LocalDateTime.now();
+        this.closedAt = closedAt;
+    }
+
+    /** Восстановление протокола из БД; протокол сразу привязывается к сеансу. */
+    public static Protocol restore(int id, WebRtcSession session, String expertNotes, LocalDateTime closedAt) {
+        Protocol protocol = new Protocol(id, session, expertNotes, closedAt);
+        session.attachProtocol(protocol);
+        return protocol;
     }
 
     public int getId() {

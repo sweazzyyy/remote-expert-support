@@ -21,11 +21,29 @@ public class WebRtcSession {
     private Protocol protocol;
 
     WebRtcSession(int id, ExpertAssignment assignment) {
+        this(id, assignment, "room_webrtc_" + assignment.getIncident().getId() + "_" + id, "HD_1080P_60FPS",
+                LocalDateTime.now());
+    }
+
+    private WebRtcSession(int id, ExpertAssignment assignment, String roomId, String quality,
+                          LocalDateTime establishedAt) {
         this.id = id;
         this.assignment = assignment;
-        this.roomId = "room_webrtc_" + assignment.getIncident().getId() + "_" + id;
-        this.quality = "HD_1080P_60FPS";
-        this.establishedAt = LocalDateTime.now();
+        this.roomId = roomId;
+        this.quality = quality;
+        this.establishedAt = establishedAt;
+    }
+
+    /** Восстановление сеанса из БД; сеанс сразу привязывается к своему назначению. */
+    public static WebRtcSession restore(int id, ExpertAssignment assignment, String roomId, String quality,
+                                        LocalDateTime establishedAt) {
+        WebRtcSession session = new WebRtcSession(id, assignment, roomId, quality, establishedAt);
+        assignment.attachSession(session);
+        return session;
+    }
+
+    void attachProtocol(Protocol restored) {
+        this.protocol = restored;
     }
 
     /**
@@ -49,6 +67,9 @@ public class WebRtcSession {
     public Protocol close(int protocolId, String expertNotes) {
         if (protocol != null) {
             throw new IllegalStateException("Протокол по сеансу " + id + " уже оформлен");
+        }
+        if (expertNotes == null || expertNotes.isBlank()) {
+            throw new IllegalArgumentException("Заключение эксперта не может быть пустым");
         }
         protocol = new Protocol(protocolId, this, expertNotes);
         assignment.getIncident().markResolved();

@@ -21,6 +21,13 @@ public class Incident {
 
     Incident(int id, Equipment equipment, Engineer engineer, String title, String description, String category,
              List<Skill> requiredSkills, PriorityLevel priority) {
+        this(id, equipment, engineer, title, description, category, requiredSkills, priority,
+                IncidentStatus.CREATED, LocalDateTime.now());
+    }
+
+    private Incident(int id, Equipment equipment, Engineer engineer, String title, String description,
+                     String category, List<Skill> requiredSkills, PriorityLevel priority,
+                     IncidentStatus status, LocalDateTime createdAt) {
         if (requiredSkills.isEmpty()) {
             throw new IllegalArgumentException("Инцидент должен требовать хотя бы один навык");
         }
@@ -34,8 +41,19 @@ public class Incident {
         // в модели данных пара (incident_id, skill_id) в INCIDENT_SKILL уникальна
         this.requiredSkills = new ArrayList<>(new LinkedHashSet<>(requiredSkills));
         this.priority = priority;
-        this.createdAt = LocalDateTime.now();
-        this.status = IncidentStatus.CREATED;
+        this.createdAt = createdAt;
+        this.status = status;
+    }
+
+    /**
+     * Восстановление инцидента, прочитанного из БД (статус и время создания — из таблицы).
+     * Для создания нового инцидента используется Engineer.reportIncident().
+     */
+    public static Incident restore(int id, Equipment equipment, Engineer engineer, String title,
+                                   String description, String category, List<Skill> requiredSkills,
+                                   PriorityLevel priority, IncidentStatus status, LocalDateTime createdAt) {
+        return new Incident(id, equipment, engineer, title, description, category, requiredSkills, priority,
+                status, createdAt);
     }
 
     /**

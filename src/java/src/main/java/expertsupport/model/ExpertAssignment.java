@@ -12,11 +12,25 @@ public class ExpertAssignment {
     private WebRtcSession session;
 
     ExpertAssignment(int id, Incident incident, Expert expert, double score) {
+        this(id, incident, expert, score, LocalDateTime.now());
+    }
+
+    private ExpertAssignment(int id, Incident incident, Expert expert, double score, LocalDateTime assignedAt) {
         this.id = id;
         this.incident = incident;
         this.expert = expert;
         this.score = score;
-        this.assignedAt = LocalDateTime.now();
+        this.assignedAt = assignedAt;
+    }
+
+    /** Восстановление назначения, прочитанного из БД. Сеанс (если есть) подключает WebRtcSession.restore(). */
+    public static ExpertAssignment restore(int id, Incident incident, Expert expert, double score,
+                                           LocalDateTime assignedAt) {
+        return new ExpertAssignment(id, incident, expert, score, assignedAt);
+    }
+
+    void attachSession(WebRtcSession restored) {
+        this.session = restored;
     }
 
     /**

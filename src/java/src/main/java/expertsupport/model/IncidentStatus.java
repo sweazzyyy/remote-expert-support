@@ -12,6 +12,20 @@ public enum IncidentStatus {
         this.code = code;
     }
 
+    public String getCode() {
+        return code;
+    }
+
+    /** Статус по коду из БД (столбец incident.status). */
+    public static IncidentStatus fromCode(String code) {
+        for (IncidentStatus s : values()) {
+            if (s.code.equals(code)) {
+                return s;
+            }
+        }
+        throw new IllegalArgumentException("Неизвестный статус инцидента: " + code);
+    }
+
     @Override
     public String toString() {
         return code;
