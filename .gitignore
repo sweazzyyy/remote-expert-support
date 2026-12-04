@@ -34,3 +34,7 @@ Thumbs.db
 out/
 target/
 build/
+
+# Local DB settings with passwords (see src/java/db.properties.example)
+src/java/db.properties
+db/*.local.sql
