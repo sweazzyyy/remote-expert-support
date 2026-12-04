@@ -1,78 +1,94 @@
-# ООП-версия на Java (КТ3)
+# ООП-версия на Java с PostgreSQL (КТ3–КТ4)
 
-Объектно-ориентированная реализация того же процесса, что процедурная версия КТ2 на **Python** (`src/main.py`): те же входные данные, те же 6 операций и 2 алгоритма, тот же вывод.
+Объектно-ориентированная реализация процесса удалённой экспертной поддержки. На КТ3 данные хранились в памяти, на КТ4 все шесть операций из таблицы 6.1 работают с PostgreSQL: изменения сохраняются и доступны после перезапуска. Процедурная версия КТ2 — `src/main.py` (Python).
 
-## Требования
-- **JDK 21** (проверено на Eclipse Temurin 21.0.12). Подойдёт JDK 17+.
-- Сборка — `javac`, без Maven/Gradle и внешних библиотек.
-- Данные хранятся в памяти (List / Map), БД подключается на КТ4.
+## Требования и версии
 
-> На этом компьютере первым в `PATH` стоит `java` из Java 8, а `javac` — из JDK 21. Скомпилированные классы Java 8 запустить не сможет, поэтому `java` вызывается из JDK 21 явно (переменная `JDK` ниже).
+| Компонент | Версия |
+|---|---|
+| JDK | 21 (проверено на Eclipse Temurin 21.0.12), подойдёт 17+ |
+| Сборка | Apache Maven 3.9+ (проверено на 3.10.2) |
+| СУБД | PostgreSQL 16+ (проверено на 18.6) |
+| Драйвер | `org.postgresql:postgresql:42.7.4` (подключается Maven из `pom.xml`) |
 
-## Сборка и запуск
+> Если в `PATH` первым стоит `java` из Java 8, задайте `JAVA_HOME` на JDK 21 перед запуском Maven.
 
-Все команды — из папки `src/java`.
+## 1. Создание базы данных
 
-**Git Bash / Linux / macOS**
+Один раз от имени администратора PostgreSQL. Пароль пользователя приложения передаётся параметром и в файлы не записывается. Команды выполняются из корня репозитория:
+
 ```bash
-JDK="/c/Program Files/Eclipse Adoptium/jdk-21.0.12.101-hotspot/bin"   # или путь к своему JDK 17+
-"$JDK/javac" -encoding UTF-8 -d out $(find expertsupport -name "*.java")
-"$JDK/java" -Dstdout.encoding=UTF-8 -cp out expertsupport.app.Main
+psql -U postgres -v app_password='придумайте_пароль' -f db/create_database.sql
+psql -U res_app -d remote_expert -f db/schema.sql
+psql -U res_app -d remote_expert -f db/seed.sql
 ```
 
-**PowerShell**
-```powershell
-$JDK = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin"
-& "$JDK\javac.exe" -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java expertsupport).FullName
-& "$JDK\java.exe" -Dstdout.encoding=UTF-8 -cp out expertsupport.app.Main
+- `db/schema.sql` создаёт таблицы, ключи, ограничения и индексы. При повторном запуске он пересоздаёт схему и удаляет данные.
+- `db/seed.sql` загружает демонстрационные данные. Они те же, что в КТ2 и КТ3.
+- **Сброс в исходное состояние перед тестами** — повторить `schema.sql` и `seed.sql`.
+- `db/queries.sql` содержит проверочные запросы Q1–Q8: очередь, оценки экспертов, статусы, цепочку «назначение → сеанс → метки → протокол», согласованность данных.
+
+## 2. Настройка подключения (без публикации пароля)
+
+Из папки `src/java` скопируйте образец и впишите пароль `res_app`:
+
+```bash
+cp db.properties.example db.properties
 ```
 
-Параметр выбора правила подсчёта навыков (интерфейс `SkillMatcher`):
-- `--matcher=list` (по умолчанию) — линейный поиск по списку, как в Python, O(n·m·s);
-- `--matcher=hash` — множество `HashSet`, O(n·(m+s)). Результат тот же.
+`db.properties` указан в `.gitignore` и в репозиторий не попадает. Вместо файла можно задать переменные окружения `RES_DB_URL`, `RES_DB_USER`, `RES_DB_PASSWORD`, а путь к другому файлу настроек — в `RES_DB_CONFIG`.
 
-Папка `out/` с `.class`-файлами в репозиторий не попадает (`.gitignore`).
+## 3. Сборка и запуск
 
-## Входные данные
-Задаются в `expertsupport/app/Main.java` (метод `loadData`) и совпадают с `src/main.py`:
-- 3 единицы оборудования (501–503), 3 эксперта (101 и 102 активны, 103 неактивен);
-- 4 инцидента: 1001 high, 1002 medium, 1003 critical (нужны «электродвигатели», «механика» — их знает только неактивный эксперт), 1004 low.
+Все команды — из папки `src/java`:
 
-## Ожидаемый вывод
+```bash
+mvn compile
+mvn -q exec:java -Dexec.args="demo"
 ```
---- 2. ОПЕРАЦИЯ 2 / АЛГОРИТМ 2: приоритизация очереди (Merge Sort, O(n log n)) ---
-  Ранг 1: [ID 1003] вес 100 -> Критический перегрев двигателя
-  Ранг 2: [ID 1001] вес  75 -> Утечка масла и вибрация компрессора
-  Ранг 3: [ID 1002] вес  50 -> Сбой датчика давления
-  Ранг 4: [ID 1004] вес  25 -> Плановая проверка клапана
 
+В Windows для русского вывода добавьте `MAVEN_OPTS=-Dstdout.encoding=UTF-8` (Git Bash: `MAVEN_OPTS="-Dstdout.encoding=UTF-8" mvn -q exec:java ...`).
+
+| Команда (`-Dexec.args="..."`) | Операция |
+|---|---|
+| `demo` | все шесть операций подряд на данных из БД (запускать после `seed.sql`) |
+| `create <оборудование> <инженер> <приоритет> <навыки,через,запятую> <категория> <заголовок> [описание]` | 1. Сформировать карточку инцидента |
+| `queue` | 2. Приоритизировать очередь (Алгоритм 2) |
+| `assign [инцидент]` | 3. Подобрать эксперта (Алгоритм 1) — первый по приоритету инцидент или указанный |
+| `session <назначение>` | 4. Установить WebRTC-сеанс |
+| `annotate <сеанс> <arrow\|rect\|line> <x1> <y1> <x2> <y2> <#RRGGBB>` | 5. Нанести AR-метку |
+| `close <сеанс> <заключение>` | 6. Оформить протокол, инцидент → `resolved` |
+| `status` | сводка по всем инцидентам |
+| `memory` | демонстрация КТ3 в памяти без БД (сверка с `src/main.py`) |
+
+Параметр `--matcher=hash` выбирает реализацию `HashSetSkillMatcher` вместо `ListScanSkillMatcher` (результат тот же).
+
+Ошибки — неизвестный идентификатор, нарушение бизнес-правила, неверные данные — выводятся строкой `ОШИБКА: ...`, код выхода 1. Изменения такой операции откатываются.
+
+## Пример
+
+После `schema.sql` и `seed.sql`:
+
+```bash
+mvn -q exec:java -Dexec.args="assign"
+```
+```
 --- 3. ОПЕРАЦИЯ 3 / АЛГОРИТМ 1: подбор эксперта (O(n * m * s)) ---
   [ID 1003] эксперт не найден -> инцидент остаётся в очереди ожидания
   Инцидент [ID 1001] «Утечка масла и вибрация компрессора» (ВШ-2,3/400, Цех 3)
   Назначен эксперт: Петров П.П. (ID 101), score = 205.0
-
---- 4. ОПЕРАЦИЯ 4: установление WebRTC P2P-сессии ---
-  Сессия [ID 7001], назначение 4001, комната room_webrtc_1001_7001
-...
-  Метка [ID 9001]: 'arrow' (0.25, 0.4) -> (0.6, 0.75), цвет #00FF00
-...
-  Статус инцидента: resolved, закрыт: <текущее время>
 ```
 
-## Сверка с процедурной версией (Git Bash, из корня репозитория)
-```bash
-JDK="/c/Program Files/Eclipse Adoptium/jdk-21.0.12.101-hotspot/bin"
-(cd src/java && "$JDK/javac" -encoding UTF-8 -d out $(find expertsupport -name "*.java"))
-norm() { grep -v "СИСТЕМА УДАЛЁННОЙ" | sed 's/закрыт: .*/закрыт: <time>/' | tr -d '\r'; }
-diff <(PYTHONIOENCODING=utf-8 python src/main.py | norm) \
-     <("$JDK/java" -Dstdout.encoding=UTF-8 -cp src/java/out expertsupport.app.Main | norm) && echo "Вывод совпадает"
-```
-Различаются только заголовок (название модуля) и время закрытия протокола.
+Проверка в БД (запрос Q4 из `db/queries.sql`): у инцидента 1001 статус `assigned`, назначение 4001, эксперт 101, score 205.00. Команда `status` в новом запуске показывает то же.
+
+Полный сценарий `demo` на свежих данных выводит те же строки, что `memory` и `python src/main.py`. Различаются только заголовок и время закрытия протокола.
 
 ## Структура
-| Пакет | Классы | Что соответствует в КТ2 |
-|---|---|---|
-| `expertsupport.model` | `User` (абстр.), `Engineer`, `Expert`, `Skill`, `Equipment`, `PriorityLevel`, `IncidentStatus`, `Incident`, `ExpertAssignment`, `WebRtcSession`, `Protocol` | сущности модели данных |
-| `expertsupport.model.annotation` | `Annotation` (абстр.), `ArrowAnnotation`, `RectAnnotation`, `LineAnnotation` | сущность ANNOTATION, `process_ar_annotation()` |
-| `expertsupport.algo` | `IncidentQueue` (Алгоритм 2), `ExpertSelector` (Алгоритм 1), `SkillMatcher` + `ListScanSkillMatcher`, `HashSetSkillMatcher`, `MatchResult` | `prioritize_incidents_queue()`, `assign_best_expert()` |
-| `expertsupport.app` | `Main` | `main()` |
+
+| Пакет | Назначение |
+|---|---|
+| `expertsupport.model`, `expertsupport.model.annotation` | классы предметной области и бизнес-правила (КТ3) |
+| `expertsupport.algo` | Алгоритм 1 (`ExpertSelector` + `SkillMatcher`), Алгоритм 2 (`IncidentQueue`) |
+| `expertsupport.db` | работа с данными: `Database` (подключение), `ReferenceRepository`, `IncidentRepository`, `SessionRepository` (JDBC, только параметризованные запросы) |
+| `expertsupport.service` | `SupportService` — операции 1–6 и транзакции |
+| `expertsupport.app` | консольный интерфейс `Main`, демонстрация в памяти `InMemoryDemo` |

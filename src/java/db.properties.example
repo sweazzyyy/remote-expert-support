@@ -1,0 +1,6 @@
+# Образец настроек подключения. Скопируйте в db.properties (файл в .gitignore)
+# и укажите пароль пользователя res_app, заданный при создании БД.
+# Вместо файла можно задать переменные окружения RES_DB_URL, RES_DB_USER, RES_DB_PASSWORD.
+url=jdbc:postgresql://localhost:5432/remote_expert
+user=res_app
+password=
