@@ -6,6 +6,9 @@
 --   psql -U res_app -d remote_expert -f db/schema.sql
 -- =====================================================================
 
+-- файл в UTF-8: явно задаём кодировку клиента (в русской Windows psql по умолчанию WIN1251)
+SET client_encoding = 'UTF8';
+
 DROP TABLE IF EXISTS annotation, protocol, webrtc_session, expert_assignment,
     incident_skill, incident, priority, equipment, user_skill, skill, app_user CASCADE;
 
