@@ -52,9 +52,7 @@ public class WebRtcSession {
      */
     public Annotation addAnnotation(int annotationId, String toolType, double x1, double y1, double x2, double y2,
                                     String color) {
-        if (protocol != null) {
-            throw new IllegalStateException("Сеанс " + id + " уже закрыт");
-        }
+        checkCanAnnotate(toolType, x1, y1, x2, y2, color);
         Annotation annotation = Annotation.create(annotationId, toolType, x1, y1, x2, y2, color);
         annotations.add(annotation);
         return annotation;
@@ -65,15 +63,28 @@ public class WebRtcSession {
      * В процедурной версии — функция generate_consultation_protocol().
      */
     public Protocol close(int protocolId, String expertNotes) {
+        checkCanClose(expertNotes);
+        protocol = new Protocol(protocolId, this, expertNotes);
+        assignment.getIncident().markResolved();
+        return protocol;
+    }
+
+    /** Правила операции 5: сеанс не закрыт, параметры метки допустимы. */
+    public void checkCanAnnotate(String toolType, double x1, double y1, double x2, double y2, String color) {
+        if (protocol != null) {
+            throw new IllegalStateException("Сеанс " + id + " уже закрыт");
+        }
+        Annotation.validate(toolType, x1, y1, x2, y2, color);
+    }
+
+    /** Правила операции 6: протокол ещё не оформлен, заключение не пустое. */
+    public void checkCanClose(String expertNotes) {
         if (protocol != null) {
             throw new IllegalStateException("Протокол по сеансу " + id + " уже оформлен");
         }
         if (expertNotes == null || expertNotes.isBlank()) {
             throw new IllegalArgumentException("Заключение эксперта не может быть пустым");
         }
-        protocol = new Protocol(protocolId, this, expertNotes);
-        assignment.getIncident().markResolved();
-        return protocol;
     }
 
     public int getId() {

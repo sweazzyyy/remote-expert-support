@@ -28,9 +28,7 @@ public class Incident {
     private Incident(int id, Equipment equipment, Engineer engineer, String title, String description,
                      String category, List<Skill> requiredSkills, PriorityLevel priority,
                      IncidentStatus status, LocalDateTime createdAt) {
-        if (requiredSkills.isEmpty()) {
-            throw new IllegalArgumentException("Инцидент должен требовать хотя бы один навык");
-        }
+        checkRequiredSkills(requiredSkills);
         this.id = id;
         this.equipment = equipment;
         this.engineer = engineer;
@@ -62,12 +60,24 @@ public class Incident {
      * Назначить эксперта можно только на новый инцидент (статус CREATED).
      */
     public ExpertAssignment assignTo(int assignmentId, Expert expert, double score) {
+        checkCanAssign();
+        status = IncidentStatus.ASSIGNED;
+        return new ExpertAssignment(assignmentId, this, expert, score);
+    }
+
+    /** Правило операции 3: эксперта назначают только на инцидент в статусе CREATED. */
+    public void checkCanAssign() {
         if (status != IncidentStatus.CREATED) {
             throw new IllegalStateException("Инцидент " + id + " уже в статусе " + status
                     + ", повторное назначение эксперта невозможно");
         }
-        status = IncidentStatus.ASSIGNED;
-        return new ExpertAssignment(assignmentId, this, expert, score);
+    }
+
+    /** Правило операции 1: инцидент требует хотя бы один навык. */
+    public static void checkRequiredSkills(List<Skill> requiredSkills) {
+        if (requiredSkills == null || requiredSkills.isEmpty()) {
+            throw new IllegalArgumentException("Инцидент должен требовать хотя бы один навык");
+        }
     }
 
     void markResolved() {

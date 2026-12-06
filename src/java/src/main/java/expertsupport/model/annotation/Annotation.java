@@ -1,6 +1,8 @@
 package expertsupport.model.annotation;
 
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Сущность ANNOTATION — AR-метка на видеокадре.
@@ -16,10 +18,11 @@ public abstract class Annotation {
     private final String color;
     private final LocalDateTime createdAt;
 
+    private static final Pattern COLOR = Pattern.compile("^#[0-9A-Fa-f]{6}$");
+    private static final Set<String> TOOLS = Set.of("arrow", "rect", "line");
+
     protected Annotation(int id, double x1, double y1, double x2, double y2, String color) {
-        if (!inFrame(x1) || !inFrame(y1) || !inFrame(x2) || !inFrame(y2)) {
-            throw new IllegalArgumentException("Координаты метки должны быть в диапазоне [0; 1]");
-        }
+        validateGeometry(x1, y1, x2, y2, color);
         this.id = id;
         this.x1 = x1;
         this.y1 = y1;
@@ -41,6 +44,23 @@ public abstract class Annotation {
                 return new LineAnnotation(id, x1, y1, x2, y2, color);
             default:
                 throw new IllegalArgumentException("Неизвестный инструмент AR-метки: " + toolType);
+        }
+    }
+
+    /** Проверка параметров метки до её создания (те же правила, что CHECK в таблице annotation). */
+    public static void validate(String toolType, double x1, double y1, double x2, double y2, String color) {
+        if (toolType == null || !TOOLS.contains(toolType)) {
+            throw new IllegalArgumentException("Неизвестный инструмент AR-метки: " + toolType);
+        }
+        validateGeometry(x1, y1, x2, y2, color);
+    }
+
+    private static void validateGeometry(double x1, double y1, double x2, double y2, String color) {
+        if (!inFrame(x1) || !inFrame(y1) || !inFrame(x2) || !inFrame(y2)) {
+            throw new IllegalArgumentException("Координаты метки должны быть в диапазоне [0; 1]");
+        }
+        if (color == null || !COLOR.matcher(color).matches()) {
+            throw new IllegalArgumentException("Цвет метки должен быть в формате #RRGGBB: " + color);
         }
     }
 

@@ -62,6 +62,7 @@ public class SupportService {
             Equipment equipment = references.findEquipment(c, equipmentId);
             Engineer engineer = references.findEngineer(c, engineerId);
             List<Skill> skills = references.findSkillsByName(c, skillNames);
+            Incident.checkRequiredSkills(skills);
             int id = IncidentRepository.nextId(c, "incident", "incident_id");
             Incident incident = engineer.reportIncident(id, equipment, title, description, category, skills,
                     priority);
@@ -128,6 +129,7 @@ public class SupportService {
         if (current != incident.getStatus()) {
             throw new IllegalStateException("Статус инцидента " + incident.getId() + " изменился: " + current);
         }
+        incident.checkCanAssign();
         int id = IncidentRepository.nextId(c, "expert_assignment", "assignment_id");
         ExpertAssignment assignment = incident.assignTo(id, match.getExpert(), match.getScore());
         sessions.insertAssignment(c, assignment);
@@ -141,6 +143,7 @@ public class SupportService {
     public WebRtcSession openSession(int assignmentId) {
         return inTransaction(c -> {
             ExpertAssignment assignment = sessions.findAssignment(c, assignmentId);
+            assignment.checkCanOpenSession();
             int id = IncidentRepository.nextId(c, "webrtc_session", "session_id");
             WebRtcSession session = assignment.openSession(id);
             sessions.insertSession(c, session);
@@ -153,6 +156,7 @@ public class SupportService {
                                String color) {
         return inTransaction(c -> {
             WebRtcSession session = sessions.findSession(c, sessionId);
+            session.checkCanAnnotate(toolType, x1, y1, x2, y2, color);
             int id = IncidentRepository.nextId(c, "annotation", "annotation_id");
             Annotation annotation = session.addAnnotation(id, toolType, x1, y1, x2, y2, color);
             sessions.insertAnnotation(c, sessionId, annotation);
@@ -166,6 +170,7 @@ public class SupportService {
             WebRtcSession session = sessions.findSession(c, sessionId);
             Incident incident = session.getAssignment().getIncident();
             incidents.lockStatus(c, incident.getId());
+            session.checkCanClose(expertNotes);
             int id = IncidentRepository.nextId(c, "protocol", "protocol_id");
             Protocol protocol = session.close(id, expertNotes);
             sessions.insertProtocol(c, protocol);

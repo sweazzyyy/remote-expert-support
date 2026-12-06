@@ -39,11 +39,16 @@ public class ExpertAssignment {
      * По одному назначению открывается не более одного сеанса (кратность 0..1).
      */
     public WebRtcSession openSession(int sessionId) {
+        checkCanOpenSession();
+        session = new WebRtcSession(sessionId, this);
+        return session;
+    }
+
+    /** Правило операции 4: по назначению открывается не более одного сеанса. */
+    public void checkCanOpenSession() {
         if (session != null) {
             throw new IllegalStateException("По назначению " + id + " уже открыт сеанс " + session.getId());
         }
-        session = new WebRtcSession(sessionId, this);
-        return session;
     }
 
     public int getId() {
