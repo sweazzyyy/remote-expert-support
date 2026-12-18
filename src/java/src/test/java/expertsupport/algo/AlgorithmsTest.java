@@ -105,6 +105,22 @@ class AlgorithmsTest {
         assertEquals(100.0, r.get().getScore(), 1e-9);
     }
 
+    /**
+     * Контрольный пример К-1 (замечание по КТ3): требуется навык B, единственный активный
+     * эксперт имеет только навык A и рейтинг 4. Правило: без совпадения хотя бы одного
+     * навыка эксперт не назначается, рейтинг этого не компенсирует (score = 4 < 100).
+     * Тот же пример в Python-версии — src/test_main.py, test_k1_no_matching_skill.
+     */
+    @ParameterizedTest(name = "U-13 К-1 ({0}): нужен навык B, у единственного эксперта навык A и рейтинг 4 → эксперт не найден")
+    @ValueSource(strings = {"list", "hash"})
+    void controlExampleNoMatchingSkill(String impl) {
+        SkillMatcher m = impl.equals("list") ? new ListScanSkillMatcher() : new HashSetSkillMatcher();
+        Skill a = new Skill(901, "A");
+        Skill b = new Skill(902, "B");
+        Expert only = new Expert(1, "Эксперт A", "a@x", List.of(a), 4.0, true);
+        assertTrue(new ExpertSelector(List.of(only), m).findBestExpert(List.of(b)).isEmpty());
+    }
+
     @Test
     @DisplayName("U-07 Алгоритм 1: при равном числе совпадений побеждает больший рейтинг")
     void ratingBreaksTie() {

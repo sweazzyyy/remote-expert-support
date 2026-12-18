@@ -25,6 +25,10 @@ public class ExpertSelector {
     /**
      * score = совпавшие навыки · 100 + рейтинг; выбирается максимум.
      * Если активных экспертов нет или ни один навык не совпал — пустой результат.
+     * Правило совпадает с Python assign_best_expert(): эксперт назначается, только если
+     * совпал хотя бы один навык (score >= 100), рейтинг отсутствие навыка не компенсирует.
+     * Контрольный пример К-1: нужен навык B, единственный активный эксперт имеет навык A
+     * и рейтинг 4 → Optional.empty() (тест U-13; в Python — src/test_main.py).
      */
     public Optional<MatchResult> findBestExpert(List<Skill> requiredSkills) {
         Expert best = null;
