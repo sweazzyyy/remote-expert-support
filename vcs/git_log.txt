@@ -1,3 +1,5 @@
+f6c13c5 2026-12-21 10:24:33 +0300 sweazzyyy docs: повторный прогон тестов 21.12 в tests/test_cases.md (41 Java + 8 Python)
+69e6dba 2026-12-18 18:29:43 +0300 sweazzyyy docs: update vcs/git_log.txt for KT3 resubmission
 f5ed6f2 2026-12-18 18:26:10 +0300 sweazzyyy test: контрольный пример К-1 (нет нужного навыка → эксперт не найден) в Python и Java, единое правило подбора описано в обеих версиях
 fc6af8c 2026-12-09 18:53:01 +0300 sweazzyyy docs: update vcs/git_log.txt for KT4
 059a789 2026-12-06 18:03:26 +0300 sweazzyyy docs: протокол тестирования tests/test_cases.md (39 тестов, дефекты D-01…D-03), раздел «Тесты» в README
